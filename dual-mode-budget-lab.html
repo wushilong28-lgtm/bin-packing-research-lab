@@ -1,0 +1,956 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#122b32">
+  <meta name="description" content="在共享额度下比较双模式任务处理策略的累计满意度、处理数量与平台开箱成本。">
+  <title>双模式任务处理实验室</title>
+  <style>
+:root {
+  color-scheme: light;
+  font-family: "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  color: #162e36;
+  background: #eef3f4;
+  font-synthesis: none;
+  --ink: #162e36;
+  --muted: #4b6269;
+  --teal: #096a70;
+  --line: #dce6e8;
+  --panel: #fff;
+  --focus: #08757c;
+}
+
+* { box-sizing: border-box; }
+html { scroll-padding-top: 1.5rem; }
+body { margin: 0; min-width: 300px; }
+[hidden] { display: none !important; }
+button, input, select { font: inherit; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.container { width: min(1376px, calc(100% - 72px)); margin-inline: auto; }
+.topbar { color: #f7fcfc; background: #122b32; }
+.top-inner { min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 1.2rem; }
+.brand { display: inline-flex; align-items: center; gap: 12px; font-weight: 700; letter-spacing: .025em; text-decoration: none; }
+.mark { display: flex; align-items: flex-end; gap: 3px; padding: 7px; height: 35px; width: 35px; border: 1px solid #52959a; border-radius: 8px; }
+.mark i { width: 8px; height: 8px; background: #83dbcc; border-radius: 2px; }
+.mark i + i { height: 17px; background: #edb974; }
+.top-inner nav { display: flex; flex-wrap: wrap; gap: 8px 25px; color: #dce9ea; font-size: .9rem; }
+.top-inner nav a { text-decoration: none; padding-block: 5px; }
+.top-inner nav a:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+.topbar :focus-visible { outline-color: #83dbcc; }
+
+.intro { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding: 45px 0 34px; border-bottom: 1px solid #cddde0; margin-bottom: 24px; }
+.intro h1 { margin: 0; font-size: clamp(1.9rem, 4.2vw, 3.6rem); letter-spacing: -.055em; line-height: 1.18; }
+.intro p { margin: 14px 0 0; color: var(--muted); line-height: 1.65; }
+.mobile-break { display: none; }
+.mode-key { display: flex; flex-wrap: wrap; gap: 14px; padding-bottom: 2px; font-size: .88rem; color: var(--muted); }
+.mode-key span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.mode { display: inline-grid; min-width: 24px; min-height: 24px; place-items: center; border-radius: 5px; font-size: .84rem; font-weight: 750; }
+.mode-s { background: #dcefeb; color: #0c625b; }
+.mode-h { background: #f8ead7; color: #875019; }
+.layout { margin-bottom: 36px; display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 22px; align-items: start; }
+.panel, .metrics article { background: var(--panel); border: 1px solid var(--line); border-radius: 13px; box-shadow: 0 1px 2px #1532390b; }
+.setup { padding: 22px; }
+h2 { margin: 0; font-size: 1.3rem; letter-spacing: -.02em; }
+h3 { margin: 0; font-size: 1.12rem; }
+.flow { --flow-gap: 28px; --flow-arrow: #56858a; padding: 20px 22px 26px; margin-bottom: 22px; }
+.flow-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--flow-gap); padding: 0; margin: 15px 0 0; list-style: none; }
+.flow-steps > li { position: relative; padding: 13px 14px; border: 1px solid #cbdcde; border-radius: 9px; background: #f6f9f9; }
+.flow-steps .flow-choice, .flow-steps .flow-feedback { background: #eaf5f2; border-color: #94bfb8; }
+.flow-steps h3 { font-size: 1rem; }
+.flow-steps p { margin: 6px 0 0; color: var(--muted); font-size: .9rem; line-height: 1.55; }
+.flow-steps > li + li::before, .flow-steps > li + li::after { content: ""; position: absolute; top: 50%; }
+.flow-steps > li + li::before { right: 100%; width: var(--flow-gap); border-top: 2px solid var(--flow-arrow); }
+.flow-steps > li + li::after { right: calc(100% + 2px); width: 7px; height: 7px; border: solid var(--flow-arrow); border-width: 2px 2px 0 0; transform: translateY(calc(-50% + 1px)) rotate(45deg); }
+.flow-modes { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 0 0; }
+.flow-modes div { display: flex; align-items: center; gap: 5px; }
+.flow-modes dd { margin: 0; font-size: .89rem; }
+.flow-feedback .flow-modes { display: grid; }
+.flow-feedback .flow-modes div { align-items: baseline; }
+.flow-steps .flow-stop { color: #80501e; margin-top: 10px; padding-top: 6px; border-top: 1px dashed #d7c4ac; }
+/* Connect the centers of the fifth and second columns. */
+.flow-return { position: relative; display: flex; align-items: flex-end; justify-content: center; height: 25px; margin: 0 calc(10% - var(--flow-gap) * .4) 6px calc(30% - var(--flow-gap) * .2); border: 2px solid var(--flow-arrow); border-top: 0; border-radius: 0 0 9px 9px; color: var(--teal); font-size: .875rem; }
+.flow-return::before { content: ""; position: absolute; top: 1px; left: -5px; width: 6px; height: 6px; border: solid var(--flow-arrow); border-width: 2px 2px 0 0; transform: rotate(-45deg); }
+.flow-return span { padding-inline: 9px; background: white; line-height: 1.5; transform: translateY(50%); }
+
+.preset-bar { display: flex; gap: 7px; margin-top: 14px; }
+button { cursor: pointer; }
+.preset { flex: 1; border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--muted); min-height: 37px; padding: 5px; font-size: .89rem; }
+.preset:hover { border-color: #77a9ad; }
+fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+fieldset + fieldset { margin-top: 21px; }
+legend { width: 100%; padding: 15px 0 11px; margin-top: 20px; border-top: 1px solid var(--line); font-size: .96rem; font-weight: 740; }
+fieldset + fieldset legend { margin-top: 0; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+label { display: block; min-width: 0; font-size: .875rem; font-weight: 590; line-height: 1.45; }
+label var { color: var(--muted); }
+input, select { display: block; width: 100%; min-height: 41px; margin-top: 5px; padding: 7px 9px; border: 1px solid #b9ccd0; border-radius: 7px; color: var(--ink); background: #fbfdfd; font-variant-numeric: tabular-nums; }
+select { appearance: none; padding-right: 29px; background-image: linear-gradient(45deg, transparent 50%, #4b6269 50%), linear-gradient(135deg, #4b6269 50%, transparent 50%); background-position: calc(100% - 15px) 50%, calc(100% - 10px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+.related { margin-top: 10px; }
+.note, .status { color: var(--muted); font-size: .82rem; line-height: 1.6; margin: 8px 0 0; }
+.policy-help { margin-top: 21px; padding-top: 15px; border-top: 1px solid var(--line); }
+.policy-help h3 { margin: 0 0 9px; font-size: .96rem; }
+.policy-help strong { color: var(--teal); font-size: .9rem; }
+.policy-help p { margin: 5px 0 0; color: var(--muted); font-size: .89rem; line-height: 1.6; }
+.primary { width: 100%; min-height: 44px; margin-top: 17px; border: 0; border-radius: 8px; background: #08686e; color: #fff; font-weight: 720; }
+.primary:hover { background: #07545a; }
+.primary:disabled { cursor: progress; opacity: .65; }
+.status { min-height: 1.35rem; }
+.error { margin-top: 14px; padding: 9px 11px; background: #fbefec; border-radius: 7px; color: #942c20; font-size: .88rem; line-height: 1.55; }
+
+.results { min-width: 0; display: grid; gap: 15px; }
+.results-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 7px 12px; padding: 2px 0; }
+.context { font-size: .85rem; color: var(--muted); }
+.metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.metrics article { display: flex; flex-direction: column; align-items: flex-start; padding: 14px; min-height: 112px; }
+.metrics article:first-child { border-top: 3px solid #28445c; padding-top: 12px; }
+.metrics article:nth-child(2) { border-top: 3px solid #0b8888; padding-top: 12px; }
+.metrics span { font-size: .87rem; color: var(--muted); }
+.metrics strong { display: block; font-size: clamp(1.55rem, 2.8vw, 2.05rem); font-variant-numeric: tabular-nums; letter-spacing: -.04em; line-height: 1.35; margin-block: 3px; }
+.metrics small { font-size: .77rem; line-height: 1.35; color: var(--muted); }
+.result-panel { padding: 17px 20px; min-width: 0; }
+.section-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 13px; margin-bottom: 13px; }
+.section-head p { margin: 6px 0 0; color: var(--muted); font-size: .89rem; line-height: 1.5; }
+canvas { display: block; width: 100%; height: 228px; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 7px 0 0 4px; font-size: .82rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.legend i { height: 3px; width: 16px; border-radius: 2px; }
+.table-wrap { overflow: auto; max-width: 100%; }
+.job-scroll { max-height: 325px; }
+table { border-collapse: collapse; width: 100%; text-align: left; font-size: .875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+thead { position: sticky; top: 0; z-index: 1; }
+th, td { padding: 9px 10px; border-bottom: 1px solid #e4ecee; }
+thead th { background: #edf4f5; color: #3b535b; font-weight: 700; }
+tbody th { font-weight: 650; }
+tbody tr:last-child > * { border-bottom: 0; }
+tbody tr[data-selected="true"] { background: #e8f5f2; }
+.pending-row { color: var(--muted); }
+.trace-label { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.trace-label select { margin: 0; min-height: 37px; width: auto; max-width: 100%; }
+.result-note { color: var(--muted); font-size: .86rem; margin: 0 0 10px; line-height: 1.45; }
+.result-note[data-stopped="true"] { color: #815018; }
+details { margin-top: 11px; }
+summary { color: #07606a; font-weight: 650; font-size: .88rem; cursor: pointer; }
+details .table-wrap { margin-top: 11px; }
+
+@media (max-width: 1120px) {
+  .container { width: calc(100% - 40px); }
+  .layout { grid-template-columns: 285px minmax(0, 1fr); gap: 16px; }
+  .setup { padding: 18px; }
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 1024px) {
+  .flow { --flow-gap: 16px; padding: 17px; }
+  .flow-steps { grid-template-columns: minmax(0, 1fr); }
+  .flow-steps > li { padding: 10px 13px; }
+  .flow-steps > li + li::before { top: auto; bottom: 100%; left: 22px; right: auto; width: 0; height: var(--flow-gap); border: 0; border-left: 2px solid var(--flow-arrow); }
+  .flow-steps > li + li::after { top: auto; bottom: calc(100% + 2px); left: 19.5px; right: auto; transform: rotate(135deg); }
+  .flow-return { height: auto; margin: 7px 0 0; padding-left: 23px; border: 0; justify-content: flex-start; }
+  .flow-return::before { content: "↺"; border: 0; transform: none; top: 0; left: 2px; width: auto; height: auto; font-size: 1.15rem; line-height: 1.1; }
+  .flow-return span { padding: 0; transform: none; }
+}
+@media (max-width: 780px) {
+  .container { width: calc(100% - 32px); }
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .intro { padding: 30px 0 24px; align-items: flex-start; flex-direction: column; gap: 15px; }
+  .top-inner { min-height: 62px; }
+  .top-inner nav { gap: 10px; font-size: .83rem; }
+  .metrics article { min-height: 95px; }
+}
+@media (max-width: 490px) {
+  .container { width: calc(100% - 24px); }
+  .top-inner { padding-block: 8px; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
+  .brand { font-size: .91rem; gap: 7px; }
+  .mark { width: 30px; height: 30px; padding: 5px; }
+  .mobile-break { display: initial; }
+  .result-panel { padding: 14px 12px; }
+  .trace-head { flex-wrap: wrap; }
+  .metrics { gap: 7px; }
+  .metrics article { padding-inline: 10px; }
+  canvas { height: 188px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container top-inner">
+      <a class="brand" href="#"><span class="mark" aria-hidden="true"><i></i><i></i></span>双模式任务处理实验室</a>
+      <nav aria-label="页内导航"><a href="#flow">模型流程</a><a href="#setup">实验设置</a><a href="#results">实验结果</a></nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="intro" aria-labelledby="page-title">
+      <div>
+        <h1 id="page-title">预算约束下的<br class="mobile-break">满意度最大化</h1>
+        <p>任务依次到达，共享一份额度。比较在线 S/H 策略与离线最优，查看处理数量、累计满意度和平台开箱成本。</p>
+      </div>
+      <div class="mode-key" aria-label="模式说明">
+        <span><b class="mode mode-s">S</b> 简单模式</span><span><b class="mode mode-h">H</b> 困难模式</span>
+      </div>
+    </section>
+
+    <section class="panel flow" id="flow" aria-labelledby="flow-title">
+      <h2 id="flow-title">模型流程</h2>
+      <ol class="flow-steps" role="list">
+        <li>
+          <h3>任务依次到达</h3>
+          <p>每项任务的真实大小 <var>aᵢ</var> 从实验设定的分布中抽取。</p>
+          <p>任务按顺序提交，共用初始额度 <var>B</var>。</p>
+        </li>
+        <li class="flow-choice">
+          <h3>用户选择模式</h3>
+          <p>提交每项任务时，用户可以看到剩余额度和此前已完成任务的满意度，然后选择简单模式 S 或困难模式 H。</p>
+        </li>
+        <li>
+          <h3>平台核算消耗</h3>
+          <p>平台根据真实大小 <var>aᵢ</var> 和用户所选模式计算消耗 <var>rᵢ</var>。</p>
+          <dl class="flow-modes">
+            <div><dt><b class="mode mode-s">S</b></dt><dd>min(s, aᵢ)</dd></div>
+            <div><dt><b class="mode mode-h">H</b></dt><dd>max(h, aᵢ)</dd></div>
+          </dl>
+          <p>余额足够时扣减 <var>rᵢ</var>，进入装箱环节。</p>
+          <p class="flow-stop"><strong>余额不足</strong>，本项不执行，本轮结束。</p>
+        </li>
+        <li>
+          <h3>装箱</h3>
+          <p>每项任务按 <var>rᵢ</var> 占用一个箱子的容量。每个箱子中任务的总占用量至多为 1。</p>
+        </li>
+        <li class="flow-feedback">
+          <h3>反馈</h3>
+          <p>任务完成后，用户收到本项满意度 <var>Uᵢ</var>。</p>
+          <dl class="flow-modes">
+            <div><dt><b class="mode mode-s">S</b></dt><dd>Uᵢ = max{0, 1 − β(aᵢ − s)⁺}</dd></div>
+            <div><dt><b class="mode mode-h">H</b></dt><dd>Uᵢ = 1</dd></div>
+          </dl>
+          <p>其中 (aᵢ − s)⁺ = max{aᵢ − s, 0}。用户同时看到新余额 <var>B<sub>i</sub> = B<sub>i−1</sub> − rᵢ</var>，初始余额为 <var>B<sub>0</sub> = B</var>。</p>
+        </li>
+      </ol>
+      <p class="flow-return"><span>下一项到达时，用户根据新余额和已有反馈选择模式</span></p>
+    </section>
+
+    <div class="layout">
+      <aside class="panel setup" id="setup" aria-labelledby="setup-title">
+        <h2 id="setup-title">实验设置</h2>
+        <div class="preset-bar">
+          <button id="random" type="button" class="preset">随机多轮</button>
+        </div>
+        <form id="lab-form">
+          <fieldset>
+            <legend>模型参数</legend>
+            <div class="fields">
+              <label>总额度 <var>B</var><input id="budget" type="number" min="0" max="300" step="0.001" value="40" required></label>
+              <label>满意度系数 <var>β</var><input id="beta" type="number" min="0.001" max="100" step="0.001" value="1" required></label>
+              <label>S 消耗上限 <var>s</var><input id="simple" type="number" min="0.001" max="0.999" step="0.001" value="0.3" required></label>
+              <label>H 消耗下限 <var>h</var><input id="hard" type="number" min="0.002" max="1" step="0.001" value="0.7" required></label>
+            </div>
+            <p class="note">阈值由平台设置。β 越大，超出 s 后 S 的满意度下降越快。</p>
+          </fieldset>
+
+          <fieldset>
+            <legend>任务序列</legend>
+            <label>真实大小来源<select id="distribution">
+              <option value="uniform" selected>均匀分布 U(0, 1)</option>
+              <option value="normal">普通高斯分布（越界取边界值）</option>
+              <option value="gaussian">截断高斯分布</option>
+              <option value="bimodal">双峰高斯混合</option>
+            </select></label>
+            <label class="related">每轮任务数<input id="jobs" type="number" min="1" max="300" step="1" value="80" required></label>
+            <div id="normal-fields" class="related" hidden>
+              <div class="fields">
+                <label>均值 μ<input id="normal-mean" type="number" step="any" value="0.5" required></label>
+                <label>标准差 σ<input id="normal-sigma" type="number" min="0" step="any" value="0.25" required></label>
+              </div>
+              <p class="note">从 N(μ, σ²) 抽样一次。低于 0 的值按 0 提交，高于 1 的值按 1 提交。逐项记录保留原始抽样值。截断高斯则对越界值重新抽样。</p>
+            </div>
+            <div id="spread-fields" class="related" hidden>
+              <label>抽样标准差 <var>σ</var><input id="sigma" type="number" min="0.01" max="0.5" step="0.001" value="0.06" required></label>
+            </div>
+            <div id="mixture-fields" class="fields related" hidden>
+              <label>小作业中心<input id="low-mean" type="number" min="0" max="1" step="0.001" value="0.2" required></label>
+              <label>大作业中心<input id="high-mean" type="number" min="0" max="1" step="0.001" value="0.8" required></label>
+              <label>小作业占比<input id="small-share" type="number" min="0" max="1" step="0.01" value="0.5" required></label>
+            </div>
+            <div class="fields related">
+              <label>重复轮数<input id="trials" type="number" min="1" max="100" step="1" value="1" required></label>
+              <label>随机种子<input id="seed" type="number" min="0" max="4294967295" step="1" value="20261125" required></label>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>在线策略</legend>
+            <label>重点对照<select id="policy" aria-describedby="policy-explanation"></select></label>
+          </fieldset>
+          <fieldset>
+            <legend>装箱算法</legend>
+            <label>平台放置规则<select id="packing-algorithm" aria-describedby="packing-rule"></select></label>
+            <p class="note" id="packing-rule"></p>
+            <div id="reservation-fields" class="related" hidden>
+              <label>预留上限 <var>K</var><input id="reservation-limit" type="number" min="0" max="5000" step="1" value="10" required disabled aria-describedby="reservation-note"></label>
+              <p class="note" id="reservation-note">最多同时保留 K 个等待配对的 S 箱，未配对的箱也计入总数。K = 0 时使用普通 First Fit。</p>
+            </div>
+          </fieldset>
+          <section class="policy-help" aria-labelledby="policy-help-title">
+            <h3 id="policy-help-title">在线策略说明</h3>
+            <div id="policy-explanation" aria-live="polite" aria-atomic="true">
+              <strong id="policy-name"></strong>
+              <p id="policy-rule"></p>
+              <p id="policy-threshold" hidden>若剩余额度至少为 1，且上述满意度严格低于「剩余额度 ÷ 初始额度」，就选 H。其余情况选 S。</p>
+            </div>
+          </section>
+          <div id="form-error" class="error" role="alert" hidden></div>
+          <button id="run" class="primary" type="submit">运行实验</button>
+          <p id="status" class="status" role="status" aria-live="polite"></p>
+        </form>
+      </aside>
+
+      <div class="results" id="results" aria-labelledby="results-title">
+        <div class="results-heading"><h2 id="results-title">实验结果</h2><span id="run-context" class="context"></span></div>
+        <div class="metrics" aria-label="核心指标">
+          <article><span>离线最优满意度</span><strong id="metric-opt">—</strong><small>累计满意度</small></article>
+          <article><span>重点策略满意度</span><strong id="metric-online">—</strong><small id="metric-policy">在线策略</small></article>
+          <article><span>达到离线最优的比例</span><strong id="metric-ratio">—</strong><small>平均在线值 ÷ 平均离线值</small></article>
+          <article><span>重点策略开箱数</span><strong id="metric-bins">—</strong><small>每开一箱，平台成本为 1</small></article>
+        </div>
+
+        <section class="panel result-panel" aria-labelledby="curve-title">
+          <div class="section-head"><div><h3 id="curve-title">累计满意度</h3><p>横轴为首轮任务序号。离线曲线展示同一个全局最优方案的累积过程。</p></div></div>
+          <canvas id="curve" role="img" aria-label="首轮各策略累计满意度曲线"></canvas>
+          <div id="legend" class="legend" aria-hidden="true"></div>
+        </section>
+
+        <section class="panel result-panel" aria-labelledby="compare-title">
+          <div class="section-head"><div><h3 id="compare-title">策略对照</h3><p>各策略使用同一任务序列和总额度。多轮结果按轮取平均。</p></div></div>
+          <div class="table-wrap"><table aria-labelledby="compare-title">
+            <thead><tr><th scope="col">策略</th><th scope="col">满意度</th><th scope="col">处理数</th><th scope="col">H 数量</th><th scope="col">已用额度</th><th scope="col">开箱数</th></tr></thead>
+            <tbody id="comparison"></tbody>
+          </table></div>
+        </section>
+
+        <section class="panel result-panel" aria-labelledby="jobs-title">
+          <div class="section-head trace-head">
+            <div><h3 id="jobs-title">逐项处理记录</h3><p>首轮最多展示前 100 项。表中的真实大小供实验者查看。</p></div>
+            <label class="trace-label"><span>记录策略</span><select id="trace-policy"></select></label>
+          </div>
+          <p id="stop-note" class="result-note" role="status"></p>
+          <div class="table-wrap job-scroll"><table aria-labelledby="jobs-title">
+            <thead><tr><th scope="col">任务</th><th id="raw-heading" scope="col" hidden>原始抽样值</th><th scope="col">真实 aᵢ</th><th scope="col">模式</th><th scope="col">消耗 rᵢ</th><th scope="col">满意度 Uᵢ</th><th scope="col">余额</th><th scope="col">箱号</th></tr></thead>
+            <tbody id="job-table"></tbody>
+          </table></div>
+          <details id="decision-details"><summary>查看逐项选择依据</summary>
+            <div class="table-wrap job-scroll"><table aria-label="选择模式时可用的信息和选择依据">
+              <thead><tr id="decision-columns"></tr></thead>
+              <tbody id="decision-table"></tbody>
+            </table></div>
+          </details>
+        </section>
+
+        <section class="panel result-panel" aria-labelledby="prefix-title">
+          <div class="section-head"><div><h3 id="prefix-title">离线背包与前缀</h3><p id="opt-plan"></p></div></div>
+          <details id="prefix-details"><summary>查看各可行前缀的背包结果</summary>
+            <div class="table-wrap job-scroll"><table aria-labelledby="prefix-title">
+              <thead><tr><th scope="col">前缀 k</th><th scope="col">全 S 消耗</th><th scope="col">全 S 满意度</th><th scope="col">剩余额度</th><th scope="col">升级收益</th><th scope="col">前缀最优值</th></tr></thead>
+              <tbody id="prefix-table"></tbody>
+            </table></div>
+          </details>
+        </section>
+      </div>
+    </div>
+  </main>
+<script>
+(function (root, factory) {
+  const model = factory();
+  if (typeof module === "object" && module.exports) module.exports = model;
+  else root.BudgetLab = model;
+})(globalThis, function () {
+  "use strict";
+
+  const GRID = 1000;
+  const UTILITY = GRID * GRID;
+  const policies = [
+    { id: "satisfaction", label: "满意度阈值策略", short: "满意度阈值", color: "#843d87",
+      rule: "首项选 S。此后，只用已完成的 S 任务计算平均满意度。" },
+    { id: "feedback", label: "即时反馈策略", short: "即时反馈策略", color: "#087d83",
+      rule: "首项选 S。此后，只看上一项已完成任务的满意度。完成 H 后满意度为 1，下一项会选 S。" },
+    { id: "simple", label: "始终 S", short: "始终 S", color: "#697b83", mode: "S",
+      rule: "每项任务都选简单模式 S。任务大小超过上限 s 时，该项满意度会下降。" },
+    { id: "hard", label: "始终 H", short: "始终 H", color: "#a45b18", mode: "H",
+      rule: "每项任务都选困难模式 H。每个已完成任务的满意度为 1，单项额度消耗至少为 h。" },
+  ];
+  const strategies = [{ id: "offline", label: "离线最优", short: "离线最优", color: "#172e47" }, ...policies];
+  const packingAlgorithms = [
+    { id: "first-fit", label: "First Fit", rule: "按开箱顺序，选择第一个能容纳任务的箱子。都放不下时新开一箱。" },
+    { id: "best-fit", label: "Best Fit", rule: "选择放入后剩余空间最小的可用箱。并列时选最早开的箱，都放不下时新开一箱。" },
+    { id: "next-fit", label: "Next Fit", rule: "只尝试当前箱。放不下时关闭当前箱，新开一箱放入任务。" },
+    { id: "random-fit", label: "Random Fit", rule: "在能容纳任务的箱子中等概率选择一个。都放不下时新开一箱。相同参数和种子可复现实验。" },
+    { id: "two-layer-ff", label: "双层 First Fit", rule: "适用于 0 < s < 0.5 且 s + h = 1。消耗恰为 s 的 S 任务先填能容纳它的普通 H 箱，找不到才预留。消耗恰为 h 的 H 任务优先与最早预留的 S 配对。其余任务和超出预留上限的 S 按普通 First Fit 装箱。" },
+  ];
+
+  function units(value) {
+    const valueText = String(value).trim();
+    if (!/^(?:\d+(?:\.\d{0,3})?|\.\d{1,3})$/.test(valueText)) {
+      throw new Error("数值须为非负数，最多保留 3 位小数。");
+    }
+    const [integer, fraction = ""] = valueText.split(".");
+    return Number(integer || 0) * GRID + Number(fraction.padEnd(3, "0"));
+  }
+
+  function outcomes(size, config) {
+    const simpleCost = Math.min(config.s, size);
+    const hardCost = Math.max(config.h, size);
+    const loss = Math.min(UTILITY, config.beta * Math.max(0, size - config.s));
+    return {
+      S: { cost: simpleCost, utility: UTILITY - loss },
+      H: { cost: hardCost, utility: UTILITY },
+      weight: hardCost - simpleCost,
+      gain: loss,
+    };
+  }
+
+  // Each prefix shares the same 0/1 upgrade table. Backward updates use each
+  // upgrade once. The available capacity for upgrades shrinks as S costs accrue.
+  function solveOffline(jobs, config) {
+    const data = jobs.map((job) => outcomes(job.size, config));
+    const capacity = Math.min(config.budget, data.reduce((sum, item) => sum + item.weight, 0));
+    const gains = new Int32Array(capacity + 1);
+    const decisions = [];
+    const prefixes = [{ k: 0, baseCost: 0, baseUtility: 0, remainder: config.budget, gain: 0, utility: 0 }];
+    let best = { k: 0, utility: 0, allowance: 0 };
+    let baseCost = 0;
+    let baseUtility = 0;
+    let coveredWeight = 0;
+
+    for (const [index, item] of data.entries()) {
+      baseCost += item.S.cost;
+      baseUtility += item.S.utility;
+      const remainder = config.budget - baseCost;
+      if (remainder < 0) break;
+      const previousWeight = coveredWeight;
+      coveredWeight += item.weight;
+      const maxCapacity = Math.min(capacity, remainder, coveredWeight);
+      const flags = new Uint8Array(maxCapacity + 1);
+
+      for (let b = maxCapacity; b >= 0; b--) {
+        const without = gains[Math.min(b, previousWeight)];
+        const withUpgrade = b >= item.weight
+          ? gains[Math.min(b - item.weight, previousWeight)] + item.gain : -1;
+        gains[b] = Math.max(without, withUpgrade);
+        if (withUpgrade > without) flags[b] = 1;
+      }
+      decisions.push({ flags, previousWeight, weight: item.weight });
+      const utility = baseUtility + gains[maxCapacity];
+      prefixes.push({ k: index + 1, baseCost, baseUtility, remainder, gain: gains[maxCapacity], utility });
+      if (utility > best.utility) {
+        // Find the least upgrade budget attaining the winning value.
+        let left = 0;
+        let right = maxCapacity;
+        while (left < right) {
+          const middle = (left + right) >>> 1;
+          if (gains[middle] < gains[maxCapacity]) left = middle + 1;
+          else right = middle;
+        }
+        best = { k: index + 1, utility, allowance: left };
+      }
+    }
+
+    const modes = Array(best.k).fill("S");
+    let b = best.allowance;
+    for (let index = best.k - 1; index >= 0; index--) {
+      const decision = decisions[index];
+      if (decision.flags[b]) {
+        modes[index] = "H";
+        b -= decision.weight;
+      }
+      b = Math.min(b, decision.previousWeight);
+    }
+    return { modes, prefixes, utility: best.utility };
+  }
+
+  function createMetrics(config) {
+    return { spend: 0, utility: 0, k: 0, high: 0, budget: config.budget, bins: [], rows: [], stopped: null };
+  }
+
+  function firstFit(bins, size) {
+    return bins.findIndex((space) => space >= size);
+  }
+
+  function makeTwoLayerSelector({ s, h, reservationLimit = 10 }) {
+    if (!(s > 0 && s < GRID / 2 && s + h === GRID)) {
+      throw new Error("双层 First Fit 需要 0 < s < 0.5 且 h = 1 − s，请调整模型参数。");
+    }
+    if (!Number.isInteger(reservationLimit) || reservationLimit < 0 || reservationLimit > 5000) {
+      throw new Error("预留上限 K 须为 0 至 5000 的整数。");
+    }
+    if (reservationLimit === 0) return firstFit;
+
+    const pending = []; // FIFO bin indices; paired bins stay outside the ordinary layer.
+    const ordinary = new Set();
+    const ordinaryHard = new Set();
+    return (bins, size, index, mode) => {
+      if (mode === "S" && size === s) {
+        const hardBin = bins.findIndex((space, bin) => ordinaryHard.has(bin) && space >= size);
+        if (hardBin !== -1) return hardBin;
+        if (pending.length < reservationLimit) {
+          pending.push(bins.length);
+          return -1;
+        }
+      }
+      if (mode === "H" && size === h && pending.length) return pending.shift();
+
+      const first = bins.findIndex((space, bin) => ordinary.has(bin) && space >= size);
+      const bin = first === -1 ? bins.length : first;
+      ordinary.add(bin);
+      if (mode === "H") ordinaryHard.add(bin);
+      return first;
+    };
+  }
+
+  function makeBinSelector(config, seed, jobCount) {
+    switch (config.packingAlgorithm ?? "first-fit") {
+      case "first-fit":
+        return firstFit;
+      case "two-layer-ff":
+        return makeTwoLayerSelector(config);
+      case "best-fit":
+        return (bins, size) => {
+          let best = -1;
+          for (let i = 0; i < bins.length; i++) {
+            if (bins[i] >= size && (best === -1 || bins[i] < bins[best])) best = i;
+          }
+          return best;
+        };
+      case "next-fit":
+        return (bins, size) => bins.at(-1) >= size ? bins.length - 1 : -1;
+      case "random-fit": {
+        // Each strategy uses the same draw for the same job in this trial.
+        const random = rng(seed ^ 0x9e3779b9);
+        const draws = Array.from({ length: jobCount }, random);
+        return (bins, size, index) => {
+          const candidates = [];
+          for (let i = 0; i < bins.length; i++) {
+            if (bins[i] >= size) candidates.push(i);
+          }
+          return candidates.length ? candidates[Math.floor(draws[index] * candidates.length)] : -1;
+        };
+      }
+      default:
+        throw new Error("未知的装箱算法。");
+    }
+  }
+
+  function accept(metrics, job, index, mode, result, decision, selectBin) {
+    const before = metrics.budget - metrics.spend;
+    if (result.cost > before) throw new Error("预算校验失败。");
+    let bin = selectBin(metrics.bins, result.cost, index, mode);
+    if (bin === -1) {
+      bin = metrics.bins.length;
+      metrics.bins.push(GRID);
+    }
+    metrics.bins[bin] -= result.cost;
+    metrics.k++;
+    metrics.high += Number(mode === "H");
+    metrics.spend += result.cost;
+    metrics.utility += result.utility;
+    metrics.rows.push({ ...job, index, mode, cost: result.cost, utility: result.utility,
+      total: metrics.utility, remaining: before - result.cost, bin: bin + 1, decision });
+  }
+
+  function chooseBySatisfaction(remaining, budget, history) {
+    const { count, sum } = history;
+    // Compare the two fractions by their integer products so ties always select S.
+    const belowThreshold = sum * budget < remaining * count * UTILITY;
+    const reason = count === 0 ? "首次选择" : remaining < GRID ? "余额低于 1"
+      : belowThreshold ? "低于阈值" : "达到或超过阈值";
+    return {
+      mode: count > 0 && remaining >= GRID && belowThreshold ? "H" : "S",
+      count, mean: count ? sum / (count * UTILITY) : null,
+      threshold: budget ? remaining / budget : null, remaining, reason,
+    };
+  }
+
+  function runTrial(jobs, config, trialSeed = config.seed ?? 0) {
+    const offlineSelector = makeBinSelector(config, trialSeed, jobs.length);
+    const plan = solveOffline(jobs, config);
+    const offline = createMetrics(config);
+    plan.modes.forEach((mode, index) => {
+      const job = jobs[index];
+      accept(offline, job, index, mode, outcomes(job.size, config)[mode], null, offlineSelector);
+    });
+    const results = { offline };
+    for (const policy of policies) {
+      const selectBin = makeBinSelector(config, trialSeed, jobs.length);
+      const metrics = createMetrics(config);
+      const history = { count: 0, sum: 0 };
+      for (const [index, job] of jobs.entries()) {
+        const remaining = config.budget - metrics.spend;
+        const decision = policy.mode ? { mode: policy.mode } : chooseBySatisfaction(remaining, config.budget, history);
+        const result = outcomes(job.size, config)[decision.mode];
+        if (result.cost > remaining) {
+          metrics.stopped = { index, ...job, mode: decision.mode, remaining, decision };
+          break;
+        }
+        accept(metrics, job, index, decision.mode, result, decision, selectBin);
+        if (policy.id === "feedback") {
+          // The feedback window contains just the most recent completed job, S or H.
+          history.count = 1;
+          history.sum = result.utility;
+        } else if (policy.id === "satisfaction" && decision.mode === "S") {
+          history.count++;
+          history.sum += result.utility;
+        }
+      }
+      results[policy.id] = metrics;
+    }
+    return { jobs, results, prefixes: plan.prefixes };
+  }
+
+  function rng(seed) {
+    let state = seed >>> 0;
+    return () => {
+      state = (state + 0x6d2b79f5) >>> 0;
+      let value = Math.imul(state ^ (state >>> 15), 1 | state);
+      value ^= value + Math.imul(value ^ (value >>> 7), 61 | value);
+      return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function gaussian(mean, sigma, random) {
+    const z = Math.sqrt(-2 * Math.log(Math.max(Number.MIN_VALUE, random()))) * Math.cos(2 * Math.PI * random());
+    return mean + sigma * z;
+  }
+
+  function boundedGaussian(mean, sigma, random) {
+    let value;
+    do {
+      value = gaussian(mean, sigma, random);
+    } while (value < 0 || value > 1);
+    return value;
+  }
+
+  function sampleJobs(config, seed) {
+    const sizes = rng(seed);
+    if (config.distribution === "normal") {
+      const { normalMean = 0.5, normalSigma = 0.25 } = config;
+      if (!Number.isFinite(normalMean) || !Number.isFinite(normalSigma) || normalSigma <= 0) {
+        throw new Error("普通高斯分布需要有限的均值和大于 0 的标准差。");
+      }
+      return Array.from({ length: config.jobs }, () => {
+        const rawSize = gaussian(normalMean, normalSigma, sizes);
+        if (!Number.isFinite(rawSize)) throw new Error("抽样值超出数值范围，请调小均值或标准差。");
+        return { rawSize, size: Math.round(GRID * Math.min(1, Math.max(0, rawSize))) };
+      });
+    }
+    return Array.from({ length: config.jobs }, () => {
+      let value;
+      if (config.distribution === "uniform") value = sizes();
+      else if (config.distribution === "gaussian") value = boundedGaussian(0.5, config.sigma, sizes);
+      else {
+        const mean = sizes() < config.smallShare ? config.lowMean : config.highMean;
+        value = boundedGaussian(mean, config.sigma, sizes);
+      }
+      return { size: Math.round(GRID * value) };
+    });
+  }
+
+  return { GRID, UTILITY, units, outcomes, solveOffline, runTrial, rng, sampleJobs, policies, strategies, packingAlgorithms };
+});
+</script>
+<script>
+(() => {
+  "use strict";
+
+  const { GRID, UTILITY, units, rng, sampleJobs, runTrial, policies, strategies, packingAlgorithms } = window.BudgetLab;
+  const get = (id) => document.getElementById(id);
+  const form = get("lab-form");
+  const number = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 4 });
+  const precise = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 6 });
+  const cost = (value) => number.format(value / GRID);
+  const utility = (value) => precise.format(value / UTILITY);
+  const empty = "—";
+  const maxWork = 120_000_000;
+  const metricKeys = ["spend", "utility", "k", "high", "binCount"];
+  let displayed = null;
+
+  function setShown(id, shown) {
+    const group = get(id);
+    group.hidden = !shown;
+    for (const field of group.querySelectorAll("input")) field.disabled = !shown;
+  }
+
+  function updateFields() {
+    const distribution = get("distribution").value;
+    setShown("normal-fields", distribution === "normal");
+    setShown("spread-fields", distribution === "gaussian" || distribution === "bimodal");
+    setShown("mixture-fields", distribution === "bimodal");
+  }
+
+  function readConfig() {
+    const distribution = get("distribution").value;
+    const config = {
+      distribution,
+      jobs: get("jobs").valueAsNumber,
+      budget: units(get("budget").value),
+      s: units(get("simple").value), h: units(get("hard").value), beta: units(get("beta").value),
+      sigma: get("sigma").valueAsNumber,
+      normalMean: get("normal-mean").valueAsNumber, normalSigma: get("normal-sigma").valueAsNumber,
+      lowMean: get("low-mean").valueAsNumber, highMean: get("high-mean").valueAsNumber,
+      smallShare: get("small-share").valueAsNumber,
+      trials: get("trials").valueAsNumber, seed: get("seed").valueAsNumber,
+      focus: get("policy").value,
+      packingAlgorithm: get("packing-algorithm").value,
+      reservationLimit: get("reservation-limit").valueAsNumber,
+    };
+    if (config.s >= config.h) throw new Error("阈值必须满足 0 < s < h ≤ 1。");
+    if (distribution === "bimodal" && config.lowMean >= config.highMean) {
+      throw new Error("小作业中心须小于大作业中心。");
+    }
+    if (config.trials * config.jobs * Math.min(config.budget + 1, GRID * config.jobs + 1) > maxWork) {
+      throw new Error("这组参数的背包计算量过大。请减少轮数、任务数或总额度。");
+    }
+    return config;
+  }
+
+  function runMultipleTrials() {
+    get("trials").value = "24";
+    form.requestSubmit();
+  }
+
+  function showError(message) {
+    get("form-error").hidden = !message;
+    get("form-error").textContent = message;
+  }
+
+  function rowCells(cells) {
+    return cells.map((cell) => `<td>${cell}</td>`).join("");
+  }
+
+  function modeTag(mode) {
+    return `<b class="mode mode-${mode.toLowerCase()}">${mode}</b>`;
+  }
+
+  function renderTrace() {
+    if (!displayed) return;
+    const { first } = displayed;
+    const id = get("trace-policy").value;
+    const usesSatisfaction = id === "satisfaction" || id === "feedback";
+    const record = first.results[id];
+    const stop = record.stopped;
+    const last = first.jobs.length;
+    get("stop-note").dataset.stopped = String(Boolean(stop));
+    get("stop-note").textContent = stop
+      ? `第 ${stop.index + 1} 项拟选 ${stop.mode}，剩余额度 ${cost(stop.remaining)} 不足，未执行。`
+      : record.k === last ? `已完成全部 ${last} 项。`
+      : `离线最优在第 ${record.k} 项后结束。`;
+
+    const showRaw = displayed.config.distribution === "normal";
+    get("raw-heading").hidden = !showRaw;
+    const rows = first.jobs.slice(0, 100).map((job, index) => {
+      const accepted = record.rows[index];
+      const rejected = stop?.index === index;
+      const cells = accepted
+        ? [cost(job.size), modeTag(accepted.mode), cost(accepted.cost), utility(accepted.utility), cost(accepted.remaining), accepted.bin]
+        : [cost(job.size), rejected ? `${modeTag(stop.mode)} 未执行` : "未处理", empty, empty, rejected ? cost(stop.remaining) : empty, empty];
+      if (showRaw) cells.unshift(precise.format(job.rawSize));
+      return `<tr${accepted ? "" : ' class="pending-row"'}><th scope="row">#${index + 1}</th>${rowCells(cells)}</tr>`;
+    });
+    get("job-table").innerHTML = rows.join("");
+
+    get("decision-details").hidden = !usesSatisfaction;
+    if (usesSatisfaction) {
+      const scoreColumns = id === "feedback" ? ["上一项满意度"] : ["此前完成 S 数", "历史 S 平均满意度"];
+      const columns = ["任务", ...scoreColumns, "选择前余额", "阈值（余额占比）", "选择依据", "拟选模式"];
+      get("decision-columns").innerHTML = columns.map((label) => `<th scope="col">${label}</th>`).join("");
+      const decisions = [...record.rows.slice(0, 100)];
+      if (stop && stop.index < 100) decisions.push(stop);
+      get("decision-table").innerHTML = decisions.map(({ index, decision }) => {
+        const values = [decision.mean === null ? empty : precise.format(decision.mean), cost(decision.remaining),
+          decision.threshold === null ? empty : precise.format(decision.threshold), decision.reason];
+        if (id === "satisfaction") values.unshift(decision.count);
+        return `<tr><th scope="row">#${index + 1}</th>${rowCells([...values, modeTag(decision.mode)])}</tr>`;
+      }).join("");
+    }
+  }
+
+  function render() {
+    const { first, means, config } = displayed;
+    const selected = means[config.focus];
+    const packing = packingAlgorithms.find(({ id }) => id === config.packingAlgorithm);
+    const packingLabel = packing.id === "two-layer-ff" ? `${packing.label}（K = ${config.reservationLimit}）` : packing.label;
+    get("run-context").textContent = `${config.jobs} 项任务 × ${config.trials} 轮 · 额度 ${cost(config.budget)} · ${packingLabel} 装箱`;
+    get("metric-opt").textContent = utility(means.offline.utility);
+    get("metric-online").textContent = utility(selected.utility);
+    get("metric-policy").textContent = policies.find(({ id }) => id === config.focus).label;
+    get("metric-ratio").textContent = means.offline.utility > 0
+      ? `${number.format(100 * selected.utility / means.offline.utility)}%` : empty;
+    get("metric-bins").textContent = number.format(selected.binCount);
+    get("comparison").innerHTML = strategies.map(({ id, label }) => {
+      const result = means[id];
+      return `<tr data-selected="${id === config.focus}"><th scope="row">${label}</th>${rowCells([
+        utility(result.utility), number.format(result.k), number.format(result.high), cost(result.spend), number.format(result.binCount),
+      ])}</tr>`;
+    }).join("");
+    const winning = first.results.offline;
+    const actions = winning.k > 0 && winning.k <= 12 ? `，依次选 ${winning.rows.map(({ mode }) => mode).join("、")}` : "";
+    get("opt-plan").textContent = `首轮最优处理前 ${winning.k} 项${actions}。累计满意度 ${utility(winning.utility)}，消耗 ${cost(winning.spend)}。`;
+    get("prefix-table").innerHTML = first.prefixes.map((item) =>
+      `<tr data-selected="${item.k === winning.k}"><th scope="row">${item.k}</th>${rowCells([
+        cost(item.baseCost), utility(item.baseUtility), cost(item.remainder), utility(item.gain), utility(item.utility),
+      ])}</tr>`,
+    ).join("");
+    renderTrace();
+    drawCurve();
+  }
+
+  function drawCurve() {
+    if (!displayed) return;
+    const { first } = displayed;
+    const canvas = get("curve");
+    const { width, height } = canvas.getBoundingClientRect();
+    if (!width || !height) return;
+    const pixelRatio = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = Math.round(width * pixelRatio);
+    canvas.height = Math.round(height * pixelRatio);
+    const ctx = canvas.getContext("2d");
+    ctx.scale(pixelRatio, pixelRatio);
+    const max = Math.max(1, Math.ceil(first.results.offline.utility / UTILITY));
+    const n = first.jobs.length;
+    const left = 39;
+    const right = width - 16;
+    const top = 13;
+    const bottom = height - 29;
+    const x = (i) => left + (right - left) * i / n;
+    const y = (value) => bottom - (bottom - top) * value / max;
+    ctx.font = '12px "Microsoft YaHei", system-ui, sans-serif';
+    ctx.fillStyle = "#4b6269";
+    ctx.strokeStyle = "#dce7e9";
+    ctx.textAlign = "right";
+    for (let i = 0; i <= 4; i++) {
+      const tick = max * i / 4;
+      const position = y(tick);
+      ctx.beginPath();
+      ctx.moveTo(left, position);
+      ctx.lineTo(right, position);
+      ctx.stroke();
+      ctx.fillText(number.format(tick), left - 6, position + 4);
+    }
+    ctx.textAlign = "center";
+    const xSteps = Math.min(n, width < 440 ? 4 : 8);
+    for (let i = 0; i <= xSteps; i++) {
+      const tick = Math.round(n * i / xSteps);
+      ctx.fillText(String(tick), x(tick), bottom + 16);
+    }
+    for (const { id, color } of [...strategies].reverse()) {
+      const result = first.results[id];
+      ctx.beginPath();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = id === "offline" || id === displayed.config.focus ? 2.7 : 1.8;
+      ctx.setLineDash(id === "simple" ? [2, 4] : []);
+      ctx.moveTo(x(0), bottom);
+      for (const item of result.rows) ctx.lineTo(x(item.index + 1), y(item.total / UTILITY));
+      if (result.k < n) ctx.lineTo(x(n), y(result.utility / UTILITY));
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    canvas.setAttribute("aria-label", `首轮累计满意度曲线，按任务序号绘制。${strategies.map(({ id, label }) =>
+      `${label}${utility(first.results[id].utility)}`).join("，")}。`);
+  }
+
+  function addTrial(totals, results) {
+    for (const { id } of strategies) {
+      const result = results[id];
+      for (const key of metricKeys) totals[id][key] += key === "binCount" ? result.bins.length : result[key];
+    }
+  }
+
+  async function run(event) {
+    event.preventDefault();
+    showError("");
+    let config;
+    try {
+      config = readConfig();
+    } catch (error) {
+      showError(error.message);
+      return;
+    }
+    const fields = [...form.querySelectorAll("fieldset")];
+    const buttons = [get("run"), get("random")];
+    for (const element of [...fields, ...buttons]) element.disabled = true;
+    get("results").setAttribute("aria-busy", "true");
+    get("run").textContent = "计算中…";
+    const status = get("status");
+    status.textContent = "正在计算…";
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      const nextSeed = rng(config.seed);
+      const totals = Object.fromEntries(strategies.map(({ id }) =>
+        [id, Object.fromEntries(metricKeys.map((key) => [key, 0]))]));
+      let first;
+      let lastYield = performance.now();
+      for (let trial = 0; trial < config.trials; trial++) {
+        const trialSeed = Math.floor(nextSeed() * 4294967296);
+        const jobs = sampleJobs(config, trialSeed);
+        const result = runTrial(jobs, config, trialSeed);
+        addTrial(totals, result.results);
+        if (trial === 0) first = result;
+        if (performance.now() - lastYield >= 35 && trial + 1 < config.trials) {
+          status.textContent = `已完成 ${trial + 1} / ${config.trials} 轮`;
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          lastYield = performance.now();
+        }
+      }
+      const means = Object.fromEntries(strategies.map(({ id }) =>
+        [id, Object.fromEntries(metricKeys.map((key) => [key, totals[id][key] / config.trials]))]));
+      displayed = { config, first, means };
+      render();
+      status.textContent = `已完成 ${config.trials} 轮。随机种子 ${config.seed}。`;
+    } catch (error) {
+      showError(error.message);
+      status.textContent = "实验未完成。";
+    } finally {
+      for (const element of [...fields, ...buttons]) element.disabled = false;
+      get("run").textContent = "运行实验";
+      get("results").removeAttribute("aria-busy");
+    }
+  }
+
+  const options = (items) => items.map(({ id, label }) => `<option value="${id}">${label}</option>`).join("");
+  const policySelect = get("policy");
+  policySelect.innerHTML = options(policies);
+  function showPolicyRule() {
+    const policy = policies.find(({ id }) => id === policySelect.value);
+    get("policy-name").textContent = policy.label;
+    get("policy-rule").textContent = policy.rule;
+    get("policy-threshold").hidden = Boolean(policy.mode);
+  }
+  showPolicyRule();
+  policySelect.addEventListener("change", showPolicyRule);
+  const packingSelect = get("packing-algorithm");
+  packingSelect.innerHTML = options(packingAlgorithms);
+  function showPackingRule() {
+    get("packing-rule").textContent = packingAlgorithms.find(({ id }) => id === packingSelect.value).rule;
+    setShown("reservation-fields", packingSelect.value === "two-layer-ff");
+  }
+  showPackingRule();
+  packingSelect.addEventListener("change", showPackingRule);
+  get("trace-policy").innerHTML = options(strategies);
+  get("trace-policy").value = "satisfaction";
+  get("legend").innerHTML = strategies.map(({ short, color }) => `<span><i style="background:${color}"></i>${short}</span>`).join("");
+  get("trace-policy").addEventListener("change", renderTrace);
+  get("random").addEventListener("click", runMultipleTrials);
+  form.addEventListener("input", () => {
+    if (displayed) get("status").textContent = "设置已更改，请重新运行以更新结果。";
+  });
+  get("distribution").addEventListener("change", updateFields);
+  form.addEventListener("submit", run);
+  if (window.ResizeObserver) new ResizeObserver(drawCurve).observe(get("curve"));
+  else window.addEventListener("resize", drawCurve);
+  updateFields();
+  form.requestSubmit();
+})();
+</script>
+</body>
+</html>
