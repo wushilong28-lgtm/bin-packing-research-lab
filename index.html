@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#122b32">
+  <meta name="description" content="在共享额度下比较双模式任务处理策略的累计满意度、处理数量与平台开箱成本。">
+  <title>预算约束下LLM双模式在线调度与装箱优化</title>
+  <link rel="stylesheet" href="./lab.css">
+  <script src="./model.js" defer></script>
+  <script src="./lab.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container top-inner">
+      <a class="brand" href="./index.html"><span class="mark" aria-hidden="true"><i></i><i></i></span>预算约束下LLM双模式在线调度与装箱优化</a>
+      <nav aria-label="页内导航"><a href="#flow">模型流程</a><a href="#setup">实验设置</a><a href="#results">实验结果</a></nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="intro" aria-labelledby="page-title">
+      <div>
+        <h1 id="page-title">预算约束下LLM<br class="mobile-break">双模式在线调度与装箱优化</h1>
+        <p>任务依次到达，共享一份额度。比较在线 S/H 策略与离线最优，查看处理数量、累计满意度和平台开箱成本。</p>
+      </div>
+      <div class="mode-key" aria-label="模式说明">
+        <span><b class="mode mode-s">S</b> 简单模式</span><span><b class="mode mode-h">H</b> 困难模式</span>
+      </div>
+    </section>
+
+    <section class="panel flow" id="flow" aria-labelledby="flow-title">
+      <h2 id="flow-title">模型流程</h2>
+      <ol class="flow-steps" role="list">
+        <li>
+          <h3>任务依次到达</h3>
+          <p>每项任务的真实大小 <var>aᵢ</var> 从实验设定的分布中抽取。</p>
+          <p>任务按顺序提交，共用初始额度 <var>B</var>。</p>
+        </li>
+        <li class="flow-choice">
+          <h3>用户选择模式</h3>
+          <p>提交每项任务时，用户可以看到剩余额度和此前已完成任务的满意度，然后选择简单模式 S 或困难模式 H。</p>
+        </li>
+        <li>
+          <h3>平台核算消耗</h3>
+          <p>平台根据真实大小 <var>aᵢ</var> 和用户所选模式计算消耗 <var>rᵢ</var>。</p>
+          <dl class="flow-modes">
+            <div><dt><b class="mode mode-s">S</b></dt><dd>min(s, aᵢ)</dd></div>
+            <div><dt><b class="mode mode-h">H</b></dt><dd>max(h, aᵢ)</dd></div>
+          </dl>
+          <p>余额足够时扣减 <var>rᵢ</var>，进入装箱环节。</p>
+          <p class="flow-stop"><strong>余额不足</strong>，本项不执行，本轮结束。</p>
+        </li>
+        <li>
+          <h3>装箱</h3>
+          <p>每项任务按 <var>rᵢ</var> 占用一个箱子的容量。每个箱子中任务的总占用量至多为 1。</p>
+        </li>
+        <li class="flow-feedback">
+          <h3>反馈</h3>
+          <p>任务完成后，用户收到本项满意度 <var>Uᵢ</var>。</p>
+          <dl class="flow-modes">
+            <div><dt><b class="mode mode-s">S</b></dt><dd>Uᵢ = max{0, 1 − β(aᵢ − s)⁺}</dd></div>
+            <div><dt><b class="mode mode-h">H</b></dt><dd>Uᵢ = 1</dd></div>
+          </dl>
+          <p>其中 (aᵢ − s)⁺ = max{aᵢ − s, 0}。用户同时看到新余额 <var>B<sub>i</sub> = B<sub>i−1</sub> − rᵢ</var>，初始余额为 <var>B<sub>0</sub> = B</var>。</p>
+        </li>
+      </ol>
+      <p class="flow-return"><span>下一项到达时，用户根据新余额和已有反馈选择模式</span></p>
+    </section>
+
+    <div class="layout">
+      <aside class="panel setup" id="setup" aria-labelledby="setup-title">
+        <h2 id="setup-title">实验设置</h2>
+        <div class="preset-bar">
+          <button id="random" type="button" class="preset">随机多轮</button>
+        </div>
+        <form id="lab-form">
+          <fieldset>
+            <legend>模型参数</legend>
+            <div class="fields">
+              <label>总额度 <var>B</var><input id="budget" type="number" min="0" max="300" step="0.001" value="40" required></label>
+              <label>满意度系数 <var>β</var><input id="beta" type="number" min="0.001" max="100" step="0.001" value="1" required></label>
+              <label>S 消耗上限 <var>s</var><input id="simple" type="number" min="0.001" max="0.999" step="0.001" value="0.3" required></label>
+              <label>H 消耗下限 <var>h</var><input id="hard" type="number" min="0.002" max="1" step="0.001" value="0.7" required></label>
+            </div>
+            <p class="note">阈值由平台设置。β 越大，超出 s 后 S 的满意度下降越快。</p>
+          </fieldset>
+
+          <fieldset>
+            <legend>任务序列</legend>
+            <label>真实大小来源<select id="distribution">
+              <option value="uniform" selected>均匀分布 U(0, 1)</option>
+              <option value="normal">普通高斯分布（越界取边界值）</option>
+              <option value="gaussian">截断高斯分布</option>
+              <option value="bimodal">双峰高斯混合</option>
+            </select></label>
+            <label class="related">每轮任务数<input id="jobs" type="number" min="1" max="300" step="1" value="80" required></label>
+            <div id="normal-fields" class="related" hidden>
+              <div class="fields">
+                <label>均值 μ<input id="normal-mean" type="number" step="any" value="0.5" required></label>
+                <label>标准差 σ<input id="normal-sigma" type="number" min="0" step="any" value="0.25" required></label>
+              </div>
+              <p class="note">从 N(μ, σ²) 抽样一次。低于 0 的值按 0 提交，高于 1 的值按 1 提交。逐项记录保留原始抽样值。截断高斯则对越界值重新抽样。</p>
+            </div>
+            <div id="spread-fields" class="related" hidden>
+              <label>抽样标准差 <var>σ</var><input id="sigma" type="number" min="0.01" max="0.5" step="0.001" value="0.06" required></label>
+            </div>
+            <div id="mixture-fields" class="fields related" hidden>
+              <label>小作业中心<input id="low-mean" type="number" min="0" max="1" step="0.001" value="0.2" required></label>
+              <label>大作业中心<input id="high-mean" type="number" min="0" max="1" step="0.001" value="0.8" required></label>
+              <label>小作业占比<input id="small-share" type="number" min="0" max="1" step="0.01" value="0.5" required></label>
+            </div>
+            <div class="fields related">
+              <label>重复轮数<input id="trials" type="number" min="1" max="100" step="1" value="1" required></label>
+              <label>随机种子<input id="seed" type="number" min="0" max="4294967295" step="1" value="20261125" required></label>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>在线策略</legend>
+            <label>重点对照<select id="policy" aria-describedby="policy-explanation"></select></label>
+          </fieldset>
+          <fieldset>
+            <legend>装箱算法</legend>
+            <label>平台放置规则<select id="packing-algorithm" aria-describedby="packing-rule"></select></label>
+            <p class="note" id="packing-rule"></p>
+            <div id="reservation-fields" class="related" hidden>
+              <label>预留上限 <var>K</var><input id="reservation-limit" type="number" min="0" max="5000" step="1" value="10" required disabled aria-describedby="reservation-note"></label>
+              <p class="note" id="reservation-note">最多同时保留 K 个等待配对的 S 箱，未配对的箱也计入总数。K = 0 时使用普通 First Fit。</p>
+            </div>
+          </fieldset>
+          <section class="policy-help" aria-labelledby="policy-help-title">
+            <h3 id="policy-help-title">在线策略说明</h3>
+            <div id="policy-explanation" aria-live="polite" aria-atomic="true">
+              <strong id="policy-name"></strong>
+              <p id="policy-rule"></p>
+              <p id="policy-threshold" hidden>若剩余额度至少为 1，且上述满意度严格低于「剩余额度 ÷ 初始额度」，就选 H。其余情况选 S。</p>
+            </div>
+          </section>
+          <div id="form-error" class="error" role="alert" hidden></div>
+          <button id="run" class="primary" type="submit">运行实验</button>
+          <p id="status" class="status" role="status" aria-live="polite"></p>
+        </form>
+      </aside>
+
+      <div class="results" id="results" aria-labelledby="results-title">
+        <div class="results-heading"><h2 id="results-title">实验结果</h2><span id="run-context" class="context"></span></div>
+        <div class="metrics" aria-label="核心指标">
+          <article><span>离线最优满意度</span><strong id="metric-opt">—</strong><small>累计满意度</small></article>
+          <article><span>重点策略满意度</span><strong id="metric-online">—</strong><small id="metric-policy">在线策略</small></article>
+          <article><span>达到离线最优的比例</span><strong id="metric-ratio">—</strong><small>平均在线值 ÷ 平均离线值</small></article>
+          <article><span>重点策略开箱数</span><strong id="metric-bins">—</strong><small>每开一箱，平台成本为 1</small></article>
+        </div>
+
+        <section class="panel result-panel" aria-labelledby="curve-title">
+          <div class="section-head"><div><h3 id="curve-title">累计满意度</h3><p>横轴为首轮任务序号。离线曲线展示同一个全局最优方案的累积过程。</p></div></div>
+          <canvas id="curve" role="img" aria-label="首轮各策略累计满意度曲线"></canvas>
+          <div id="legend" class="legend" aria-hidden="true"></div>
+        </section>
+
+        <section class="panel result-panel" aria-labelledby="compare-title">
+          <div class="section-head"><div><h3 id="compare-title">策略对照</h3><p>各策略使用同一任务序列和总额度。多轮结果按轮取平均。</p></div></div>
+          <div class="table-wrap"><table aria-labelledby="compare-title">
+            <thead><tr><th scope="col">策略</th><th scope="col">满意度</th><th scope="col">处理数</th><th scope="col">H 数量</th><th scope="col">已用额度</th><th scope="col">开箱数</th></tr></thead>
+            <tbody id="comparison"></tbody>
+          </table></div>
+        </section>
+
+        <section class="panel result-panel" aria-labelledby="jobs-title">
+          <div class="section-head trace-head">
+            <div><h3 id="jobs-title">逐项处理记录</h3><p>首轮最多展示前 100 项。表中的真实大小供实验者查看。</p></div>
+            <label class="trace-label"><span>记录策略</span><select id="trace-policy"></select></label>
+          </div>
+          <p id="stop-note" class="result-note" role="status"></p>
+          <div class="table-wrap job-scroll"><table aria-labelledby="jobs-title">
+            <thead><tr><th scope="col">任务</th><th id="raw-heading" scope="col" hidden>原始抽样值</th><th scope="col">真实 aᵢ</th><th scope="col">模式</th><th scope="col">消耗 rᵢ</th><th scope="col">满意度 Uᵢ</th><th scope="col">余额</th><th scope="col">箱号</th></tr></thead>
+            <tbody id="job-table"></tbody>
+          </table></div>
+          <details id="decision-details"><summary>查看逐项选择依据</summary>
+            <div class="table-wrap job-scroll"><table aria-label="选择模式时可用的信息和选择依据">
+              <thead><tr id="decision-columns"></tr></thead>
+              <tbody id="decision-table"></tbody>
+            </table></div>
+          </details>
+        </section>
+
+        <section class="panel result-panel" aria-labelledby="prefix-title">
+          <div class="section-head"><div><h3 id="prefix-title">离线背包与前缀</h3><p id="opt-plan"></p></div></div>
+          <details id="prefix-details"><summary>查看各可行前缀的背包结果</summary>
+            <div class="table-wrap job-scroll"><table aria-labelledby="prefix-title">
+              <thead><tr><th scope="col">前缀 k</th><th scope="col">全 S 消耗</th><th scope="col">全 S 满意度</th><th scope="col">剩余额度</th><th scope="col">升级收益</th><th scope="col">前缀最优值</th></tr></thead>
+              <tbody id="prefix-table"></tbody>
+            </table></div>
+          </details>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
